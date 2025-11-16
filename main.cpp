@@ -4,6 +4,11 @@
 #include <math.h>
 #include "include/shader.h"
 
+//opengl mathematics
+#include "include/glm/glm/glm.hpp"
+#include "include/glm/glm/gtc/matrix_transform.hpp"
+#include "include/glm/glm/gtc/type_ptr.hpp"
+
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
     // Callback function to update the viewport of opengl 
@@ -17,8 +22,6 @@ void processInput(GLFWwindow* window)
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == true)
         glfwSetWindowShouldClose(window, true);
 }
-
-
 
 int main()
 {
@@ -101,11 +104,22 @@ int main()
     {
         processInput(window);
 
+        //rotating the rectangle
+        glm::mat4 trans = glm::mat4(1.0f);
+        trans = glm::translate(trans, glm::vec3(0.5f, -0.5f, 0.0f));
+        trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
+
         //rendering
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);   //state setting
         glClear(GL_COLOR_BUFFER_BIT);           //state using
 
+        unsigned int transformLoc = glGetUniformLocation(shader.ID, "transform");
+
         shader.use();
+        glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
+        //shader_id, number of matrics, transform the matrix, matrix_data inside val_ptr as opengl
+        //can not handle the gml mat4 directly
+
         glBindVertexArray(VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
