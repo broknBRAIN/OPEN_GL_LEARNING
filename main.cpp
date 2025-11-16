@@ -4,27 +4,6 @@
 #include <math.h>
 #include "include/shader.h"
 
-//vertex shader
-const char *vertexShaderSource = "#version 330 core\n"
-    "layout (location = 0) in vec3 aPos;\n"
-    "layout (location = 1) in vec3 inColor;\n"
-
-    "out vec3 outColor;\n"
-    "void main()\n"
-    "{\n"
-    "   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
-    "   outColor = inColor;"
-    "}\0";
-
-const char *fragmentShaderSource = "#version 330 core\n"
-    "out vec4 FragColor;\n"
-    "in vec3 outColor;\n"
-
-    "void main()\n"
-    "{\n"
-    "   FragColor = vec4(outColor, 1.0);\n"
-    "}\n\0";
-
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
     // Callback function to update the viewport of opengl 
