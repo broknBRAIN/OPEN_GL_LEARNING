@@ -3,6 +3,7 @@
 #include <iostream>
 #include <math.h>
 #include "include/shader.h"
+#include "include/stb_image.h"
 
 //opengl mathematics
 #include "include/glm/glm/glm.hpp"
@@ -61,10 +62,11 @@ int main()
     );
 
     float vertices[] = {
-     0.5f,  0.5f, 0.0f, 1.0f, 0.0f, 0.0f,  // top right
-     0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f,  // bottom right
-    -0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f,  // bottom left
-    -0.5f,  0.5f, 0.0f, 1.0f, 0.0f, 0.0f  // top left 
+        // positions          // colors           // texture coords
+        0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,   // top right
+        0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,   // bottom right
+        -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,   // bottom left
+        -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // top left 
     };
 
     unsigned int indices[] = {  // note that we start from 0!
@@ -87,17 +89,112 @@ int main()
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6*sizeof(GL_FLOAT), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8*sizeof(GL_FLOAT), (void*)0);
     glEnableVertexAttribArray(0);   //enables the attribute
 
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6*sizeof(GL_FLOAT), (void*)(3*sizeof(GL_FLOAT)));
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8*sizeof(GL_FLOAT), (void*)(3*sizeof(GL_FLOAT)));
     glEnableVertexAttribArray(1);
+
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8*sizeof(GL_FLOAT), (void*)(6*sizeof(GL_FLOAT)));
+    glEnableVertexAttribArray(2);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);   //we can unbind vbo, as vao is linked with data by the attribute so don't need vbo
     //but don't unbind the ebo, as that is tracked thoughout
     // unbind the VAO
     // so later attribute calls dont affect this vao
     glBindVertexArray(0);
+
+    //texture
+    unsigned int texture;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    //all calls will affect the GL_TEXTURE_2D buffer now
+    // set the texture wrapping parameters
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);	// set texture wrapping to GL_REPEAT (default wrapping method)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    // set texture filtering parameters
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    //load the image
+    int width, height, nrChannels;
+    unsigned char* data = stbi_load(
+        "textures/wall.jpg", 
+        &width, 
+        &height, 
+        &nrChannels, 
+        0
+    );
+    if(data)
+    {
+        //fill the loaded char* image (byte array)
+        //to the texture_2d buffer
+        glTexImage2D(
+            GL_TEXTURE_2D, 
+            0,      //mipmap level
+            GL_RGB, 
+            width, 
+            height, 
+            0, 
+            GL_RGB, 
+            GL_UNSIGNED_BYTE, 
+            data
+        );
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else
+    {
+        auto abs = std::filesystem::absolute("texture/wall.jpg");
+        std::cout << "Absolute path: " << abs << "\n";
+        std::cout<<"Error loading texture\n";
+    }
+    stbi_image_free(data);
+
+    unsigned int texture1;
+    glGenTextures(1, &texture1);
+    glBindTexture(GL_TEXTURE_2D, texture1);
+    //substiquent calls will affect the texture1
+    // set the texture wrapping parameters
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);	// set texture wrapping to GL_REPEAT (default wrapping method)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    // set texture filtering parameters
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    //load the image
+    data = stbi_load(
+        "textures/awesomeface.png", 
+        &width, 
+        &height, 
+        &nrChannels, 
+        0
+    );
+    if(data)
+    {
+        //fill the loaded char* image (byte array)
+        //to the texture_2d buffer
+        glTexImage2D(
+            GL_TEXTURE_2D, 
+            0,      //mipmap level
+            GL_RGB, 
+            width, 
+            height, 
+            0, 
+            GL_RGBA, 
+            GL_UNSIGNED_BYTE, 
+            data
+        );
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else
+    {
+        auto abs = std::filesystem::absolute("texture/wall.jpg");
+        std::cout << "Absolute path: " << abs << "\n";
+        std::cout<<"Error loading texture\n";
+    }
+    stbi_image_free(data);
+
+    shader.use();
+    glUniform1i(glGetUniformLocation(shader.ID, "ourTexture"), 0);
+    shader.setInt("ourTexture1", 1);
 
     //render loop
     while(!glfwWindowShouldClose(window))
@@ -115,10 +212,15 @@ int main()
 
         unsigned int transformLoc = glGetUniformLocation(shader.ID, "transform");
 
-        shader.use();
+        
         glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
         //shader_id, number of matrics, transform the matrix, matrix_data inside val_ptr as opengl
         //can not handle the gml mat4 directly
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, texture1);
 
         glBindVertexArray(VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
